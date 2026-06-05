@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Музей Казахстана — Виртуальные 3D-туры</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #DCD6CD;
+            font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+            line-height: 1.4;
+        }
+
+        .app-root {
+            width: 100%;
+            background: #F2EFE9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .museum-header {
+            background: #1C1A17;
+            padding: 13px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+            border-bottom: 1px solid #2C2924;
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .back-button {
+            background: rgba(255,255,255,0.13);
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .back-button.visible {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .back-button:hover {
+            background: rgba(255,255,255,0.25);
+            transform: translateX(-2px);
+        }
+
+        .back-button:active {
+            transform: scale(0.95);
+        }
+
+        .header-texts {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .header-title {
+            color: #F0EAE0;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-sub {
+            color: rgba(240,234,224,0.6);
+            font-size: 12px;
+            margin-top: 2px;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .page-content {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .intro-text {
+            color: #6B6560;
+            font-size: 13px;
+            margin: 0 0 8px 0;
+            letter-spacing: 0.3px;
+        }
+
+        .tours-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        @media (min-width: 768px) {
+            .tours-grid {
+                grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .tours-grid {
+                grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            }
+        }
+
+        @media (min-width: 1280px) {
+            .tours-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .section-row {
+            background: #fff;
+            border: 1px solid #DDD8CF;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+            text-align: left;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        .section-row:hover {
+            background: #FEFAF5;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .section-row:active {
+            background: #fefaf5;
+            transform: scale(0.98);
+        }
+
+        .section-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: #F5EDE4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+            transition: background 0.2s ease;
+        }
+
+        .section-row:hover .section-icon {
+            background: #EEDFD3;
+        }
+
+        .section-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .section-label {
+            color: #1A1A1A;
+            font-size: 14px;
+            font-weight: bold;
+            line-height: 1.3;
+        }
+
+        .section-range {
+            color: #6B6560;
+            font-size: 11px;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .chevron {
+            color: #8B4513;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .tur-frame-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tur-header {
+            background: #1C1A17;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+            border-bottom: 1px solid #2C2924;
+        }
+
+        .tur-header .back-button {
+            background: rgba(255,255,255,0.2);
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .tur-title {
+            color: #F0EAE0;
+            font-size: 16px;
+            font-weight: bold;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tur-iframe {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: #111;
+        }
+
+        button {
+            background: none;
+            border: none;
+            font-family: inherit;
+        }
+
+        /* анимация при переключении */
+        .fade-enter {
+            opacity: 0;
+        }
+        .fade-enter-active {
+            opacity: 1;
+            transition: opacity 200ms ease;
+        }
+
+        @media (max-width: 640px) {
+            .page-content {
+                padding: 16px;
+                gap: 12px;
+            }
+
+            .museum-header {
+                padding: 12px 16px;
+            }
+
+            .header-row {
+                gap: 10px;
+            }
+
+            .header-title {
+                font-size: 14px;
+                letter-spacing: 0.8px;
+            }
+
+            .header-sub {
+                font-size: 11px;
+            }
+
+            .back-button {
+                width: 36px;
+                height: 36px;
+                font-size: 18px;
+            }
+
+            .tours-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .section-row {
+                padding: 12px;
+                gap: 10px;
+            }
+
+            .section-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+
+            .section-label {
+                font-size: 13px;
+            }
+
+            .intro-text {
+                font-size: 12px;
+            }
+
+            .tur-header {
+                padding: 10px 12px;
+            }
+
+            .tur-title {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-root" id="museumApp">
+</div>
+
+<script>
+    const tours = [
+        {
+            id: "retro",
+            label: "Ретро автомобили эпохи СССР",
+            period: "г. Конаев",
+            icon: "🚗",
+            url: "https://evgeniyvolkov.com/pano/retro/",
+            description: "Виртуальный 3D-тур по салону ретро автомобилей СССР в городе Конаев"
+        },
+        {
+            id: "ktj",
+            label: "Музей Казахстан Темир Жолы",
+            period: "История железной дороги",
+            icon: "🚂",
+            url: "https://evgeniyvolkov.com/pano/ktj/",
+            description: "3D-тур по музею железнодорожной техники и истории"
+        },
+        {
+            id: "gold",
+            label: "Национальный музей РК",
+            period: "Золотой зал и экспозиции",
+            icon: "🏛️",
+            url: "https://evgeniyvolkov.com/pano/gold/",
+            description: "Виртуальный тур по Национальному музею Республики Казахстан"
+        },
+        {
+            id: "fighters",
+            label: "Музей пожарных МЧС",
+            period: "История пожарной охраны",
+            icon: "🔥",
+            url: "https://evgeniyvolkov.com/pano/fighters/",
+            description: "3D-тур по музею пожарных МЧС Республики Казахстан"
+        },
+        {
+            id: "natgeo",
+            label: "NATIONAL GEOGRAPHIC QAZAQSTAN",
+            period: "Фотовыставка в Астане",
+            icon: "📸",
+            url: "https://evgeniyvolkov.com/pano/ng/",
+            description: "Виртуальный 3D-тур по фотовыставке National Geographic в Астане"
+        },
+        {
+            id: "bozok",
+            label: "Древнее городище Бозок",
+            period: "Средневековый памятник",
+            icon: "🏰",
+            url: "https://evgeniyvolkov.com/pano/bozok/index.html",
+            description: "3D-тур по древнему городищу Бозок"
+        },
+        {
+            id: "erkinshilik",
+            label: "Музей и школа посёлка Еркиншилик",
+            period: "Сельская история",
+            icon: "🏫",
+            url: "https://evgeniyvolkov.com/pano/erkinshilik/",
+            description: "Виртуальный 3D-тур по музею и школе посёлка Еркиншилик"
+        },
+        {
+            id: "tretyakov",
+            label: "Третьяковская галерея в Астане",
+            period: "Выставка в столице",
+            icon: "🖼️",
+            url: "https://evgeniyvolkov.com/pano/trtiyakovka/index.html",
+            description: "Виртуальный 3D-тур по выставке Третьяковской галереи в Астане"
+        },
+        {
+            id: "urta",
+            label: "Этнографический дом",
+            period: "Украшения, обряды, традиции",
+            icon: "🎭",
+            url: "https://evgeniyvolkov.com/pano/urta/index.html",
+            description: "3D-тур по дому этнографических предметов, обрядов и казахских украшений"
+        },
+        {
+            id: "ulytau",
+            label: "Историко-культурный музей Улытау",
+            period: "Сакральный центр",
+            icon: "⛰️",
+            url: "https://evgeniyvolkov.com/pano/ulytau/muzeum/index.html",
+            description: "Виртуальный 3D-тур по музею Улытау"
+        },
+        {
+            id: "military",
+            label: "Военно-исторический музей",
+            period: "Вооружённые силы РК",
+            icon: "⚔️",
+            url: "https://evgeniyvolkov.com/pano/voenno-istoricheskiy-muzei-rk/index.html",
+            description: "3D-тур по Военно-историческому музею Вооружённых сил Республики Казахстан"
+        }
+    ];
+
+    let currentState = {
+        screen: "home",        // "home" или "tur"
+        activeTour: null       // объект тура, если screen === "tur"
+    };
+
+    function goHome() {
+        currentState = { screen: "home", activeTour: null };
+        render();
+    }
+
+    function openTour(tour) {
+        currentState = { screen: "tur", activeTour: tour };
+        render();
+    }
+
+    function goBack() {
+        if (currentState.screen === "tur") {
+            goHome();
+        } else {
+            goHome();
+        }
+    }
+
+    function renderHome() {
+        const pageDiv = document.createElement('div');
+        pageDiv.className = 'page-content';
+
+        const intro = document.createElement('p');
+        intro.className = 'intro-text';
+        intro.innerText = 'Выберите виртуальный 3D-тур по музеям и достопримечательностям Казахстана';
+        pageDiv.appendChild(intro);
+
+        const grid = document.createElement('div');
+        grid.className = 'tours-grid';
+
+        tours.forEach(tour => {
+            const btn = document.createElement('button');
+            btn.className = 'section-row';
+            btn.innerHTML = `
+                <div class="section-icon">${tour.icon}</div>
+                <div class="section-info">
+                    <div class="section-label">${tour.label}</div>
+                    <div class="section-range">${tour.period}</div>
+                </div>
+                <span class="chevron">›</span>
+            `;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openTour(tour);
+            });
+            grid.appendChild(btn);
+        });
+
+        pageDiv.appendChild(grid);
+        return pageDiv;
+    }
+
+    function renderTur() {
+        const tour = currentState.activeTour;
+        if (!tour) return renderHome();
+
+        const turContainer = document.createElement('div');
+        turContainer.className = 'tur-frame-container';
+
+        const header = document.createElement('div');
+        header.className = 'tur-header';
+        header.innerHTML = `
+            <button class="back-button" aria-label="Назад">←</button>
+            <div class="tur-title">${escapeHtml(tour.label)} — ${escapeHtml(tour.period)}</div>
+        `;
+        const backBtn = header.querySelector('.back-button');
+        backBtn.addEventListener('click', () => {
+            goHome();
+        });
+
+        const iframe = document.createElement('iframe');
+        iframe.className = 'tur-iframe';
+        iframe.src = tour.url;
+        iframe.allowFullscreen = true;
+        iframe.title = tour.label;
+        iframe.setAttribute('allow', "autoplay; fullscreen; accelerometer; gyroscope; magnetometer");
+        
+        turContainer.appendChild(header);
+        turContainer.appendChild(iframe);
+        
+        return turContainer;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    function render() {
+        const appContainer = document.getElementById('museumApp');
+        if (!appContainer) return;
+
+        // Очищаем контейнер
+        appContainer.innerHTML = '';
+
+        if (currentState.screen === "home") {
+            // Рисуем полноценный интерфейс с хедером и списком
+            appContainer.innerHTML = `
+                <div class="museum-header">
+                    <div class="header-row">
+                        <button class="back-button" aria-label="Назад" style="visibility:hidden; opacity:0; pointer-events:none;">←</button>
+                        <div class="header-texts">
+                            <div class="header-title">МУЗЕЙ КАЗАХСТАНА</div>
+                            <div class="header-sub">Виртуальные 3D-туры</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="dynamicPage"></div>
+            `;
+            const dynamicDiv = document.getElementById('dynamicPage');
+            if (dynamicDiv) {
+                const homeContent = renderHome();
+                dynamicDiv.appendChild(homeContent);
+            }
+
+            const backBtn = appContainer.querySelector('.back-button');
+            if (backBtn) {
+                backBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    goBack();
+                });
+            }
+
+            appContainer.style.position = 'relative';
+            appContainer.style.width = '100%';
+            appContainer.style.margin = '0';
+            appContainer.style.top = 'auto';
+            appContainer.style.left = 'auto';
+            appContainer.style.right = 'auto';
+            appContainer.style.bottom = 'auto';
+            document.body.style.overflow = 'auto';
+        } 
+        else if (currentState.screen === "tur") {
+            const turContent = renderTur();
+            appContainer.appendChild(turContent);
+            appContainer.style.position = 'fixed';
+            appContainer.style.top = '0';
+            appContainer.style.left = '0';
+            appContainer.style.right = '0';
+            appContainer.style.bottom = '0';
+            appContainer.style.width = '100%';
+            appContainer.style.height = '100vh';
+            appContainer.style.margin = '0';
+            appContainer.style.borderRadius = '0';
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    window.addEventListener('popstate', (event) => {
+        if (currentState.screen === "tur") {
+            event.preventDefault();
+            goHome();
+            history.pushState(null, '', window.location.href);
+        }
+    });
+    history.pushState(null, '', window.location.href);
+
+    render();
+</script>
+</body>
+</html>
